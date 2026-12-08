@@ -1,70 +1,13 @@
 import Seo from '@/components/Seo';
 
 import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useUserData } from '@/hooks/useUserData';
 import { Search, Filter, ArrowUpRight } from 'lucide-react';
 import Navbar from '@/components/navbar';
 import ProductCard from '@/components/ProductCard';
 import PointsIndicator from '@/components/PointsIndicator';
-
-// Mock data for products
-const mockProducts = [
-  {
-    id: '1',
-    name: 'Écouteurs sans fil premium',
-    description: 'Profitez d\'un son exceptionnel avec ces écouteurs sans fil de haute qualité.',
-    image: 'https://images.unsplash.com/photo-1606220838315-056192d5e927?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTJ8fGVhcnBob25lc3xlbnwwfHwwfHx8MA%3D%3D&auto=format&fit=crop&w=800&q=60',
-    price: 15000
-  },
-  {
-    id: '2',
-    name: 'Montre connectée',
-    description: 'Suivez votre activité physique et recevez vos notifications sur cette montre élégante.',
-    image: 'https://images.unsplash.com/photo-1579586337278-3befd40fd17a?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8c21hcnQlMjB3YXRjaHxlbnwwfHwwfHx8MA%3D%3D&auto=format&fit=crop&w=800&q=60',
-    price: 25000
-  },
-  {
-    id: '3',
-    name: 'Enceinte Bluetooth portable',
-    description: 'Emportez votre musique partout avec cette enceinte portable au son puissant.',
-    image: 'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Nnx8Ymx1ZXRvb3RoJTIwc3BlYWtlcnxlbnwwfHwwfHx8MA%3D%3D&auto=format&fit=crop&w=800&q=60',
-    price: 12000
-  },
-  {
-    id: '4',
-    name: 'Tablette graphique',
-    description: 'Idéale pour les artistes numériques, cette tablette offre une précision exceptionnelle.',
-    image: 'https://images.unsplash.com/photo-1561126655-4d48b66f95d9?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8Z3JhcGhpYyUyMHRhYmxldHxlbnwwfHwwfHx8MA%3D%3D&auto=format&fit=crop&w=800&q=60',
-    price: 30000
-  },
-  {
-    id: '5',
-    name: 'Batterie externe 20000mAh',
-    description: 'Ne manquez jamais de batterie avec cette powerbank haute capacité et charge rapide.',
-    image: 'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8cG93ZXIlMjBiYW5rfGVufDB8fDB8fHww&auto=format&fit=crop&w=800&q=60',
-    price: 8000
-  },
-  {
-    id: '6',
-    name: 'Drone avec caméra HD',
-    description: 'Capturez des images aériennes spectaculaires avec ce drone stable et facile à piloter.',
-    image: 'https://images.unsplash.com/photo-1579829366248-204fe8413f31?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8ZHJvbmV8ZW58MHx8MHx8fDA%3D&auto=format&fit=crop&w=800&q=60',
-    price: 50000
-  },
-  {
-    id: '7',
-    name: 'Sac à dos anti-vol',
-    description: 'Protégez vos affaires avec ce sac à dos au design moderne et sécurisé.',
-    image: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8OHx8YmFja3BhY2t8ZW58MHx8MHx8fDA%3D&auto=format&fit=crop&w=800&q=60',
-    price: 7500
-  },
-  {
-    id: '8',
-    name: 'Kit d\'éclairage pour streaming',
-    description: 'Améliorez la qualité de vos vidéos avec ce kit d\'éclairage professionnel.',
-    image: 'https://images.unsplash.com/photo-1598550476439-6847785fcea6?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8c3RyZWFtaW5nJTIwbGlnaHR8ZW58MHx8MHx8fDA%3D&auto=format&fit=crop&w=800&q=60',
-    price: 18000
-  }
-];
 
 // Categories for filtering
 const categories = [
@@ -82,7 +25,16 @@ const Marketplace = () => {
   const [selectedCategory, setSelectedCategory] = useState('Tous');
   
   // Filter products based on search and category
-  const filteredProducts = mockProducts.filter(product => 
+  const { userProfile } = useUserData();
+  const { data: products = [], isLoading } = useQuery({
+    queryKey: ['marketplace-products'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('products').select('id, name, description, image_url, points_cost, stock').eq('active', true).order('points_cost');
+      if (error) throw error;
+      return (data ?? []).map((p: any) => ({ id: p.id, name: p.name, description: p.description ?? '', image: p.image_url || '/placeholder.svg', price: p.points_cost }));
+    },
+  });
+  const filteredProducts = products.filter(product => 
     product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     product.description.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -100,7 +52,7 @@ const Marketplace = () => {
           </div>
           
           <div className="flex items-center gap-3">
-            <PointsIndicator points={1250} size="lg" />
+            <PointsIndicator points={userProfile?.points ?? 0} size="lg" />
             <button className="btn-secondary">
               Retirer des LVP
             </button>
@@ -157,6 +109,9 @@ const Marketplace = () => {
             <ProductCard key={product.id} {...product} />
           ))}
         </div>
+        {!isLoading && filteredProducts.length === 0 && (
+          <p className="glass-card rounded-xl p-8 text-center text-foreground/60">Aucun produit disponible pour le moment. Revenez bientôt !</p>
+        )}
         
         {/* Cash Out Section */}
         <div className="mt-16 pt-12 border-t">

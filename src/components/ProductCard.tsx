@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 interface ProductCardProps {
   id: string;
@@ -39,20 +40,21 @@ const ProductCard: React.FC<ProductCardProps> = ({
     setPurchaseDialogOpen(true);
   };
 
-  const confirmPurchase = () => {
+  const confirmPurchase = async () => {
+    if (processing) return;
     setProcessing(true);
-    
-    // Simulate processing delay
-    setTimeout(() => {
-      setProcessing(false);
-      setPurchaseDialogOpen(false);
-      setConfirmationDialogOpen(true);
-      
-      toast({
-        title: "Produit échangé avec succès !",
-        description: `Vous avez échangé ${formattedPrice} LVP contre ${name}.`,
-      });
-    }, 1500);
+    const { error } = await supabase.rpc('request_product_exchange' as any, { p_product_id: id });
+    setProcessing(false);
+    if (error) {
+      toast({ variant: 'destructive', title: 'Échange impossible', description: error.message.includes('authentifi') ? 'Connectez-vous pour échanger vos LVP.' : error.message });
+      return;
+    }
+    setPurchaseDialogOpen(false);
+    setConfirmationDialogOpen(true);
+    toast({
+      title: 'Demande envoyée',
+      description: `Votre demande d'échange de ${formattedPrice} LVP contre ${name} est en attente de validation.`,
+    });
   };
 
   return (
@@ -119,7 +121,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
           
           <div className="bg-secondary/20 p-3 rounded-md">
             <p className="text-sm">
-              Une fois l'échange confirmé, le montant sera débité de votre solde LVP et vous recevrez votre produit dans un délai de 3 à 5 jours ouvrés.
+              Votre demande sera vérifiée par l'équipe. Une fois validée, le montant sera débité de votre solde LVP et vous recevrez votre produit sous 3 à 5 jours ouvrés.
             </p>
           </div>
           

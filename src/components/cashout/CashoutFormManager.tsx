@@ -12,6 +12,8 @@ import MobileMoneyFields from './MobileMoneyFields';
 import InfoSection from './InfoSection';
 import SubmitButton from './SubmitButton';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 
 interface CashoutMethod {
   id: string;
@@ -38,6 +40,7 @@ const CashoutFormManager: React.FC<CashoutFormManagerProps> = ({
   onComplete 
 }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
   const [convertedAmount, setConvertedAmount] = useState(0);
   
   const maxCashValue = Math.floor(userPoints * method.conversionRate);
@@ -68,16 +71,29 @@ const CashoutFormManager: React.FC<CashoutFormManagerProps> = ({
     }
   }, [watchAmount]);
   
-  const onSubmit = (values: any) => {
+  const onSubmit = async (values: any) => {
+    if (isSubmitting) return;
     setIsSubmitting(true);
-    
-    // Simulate API call
-    setTimeout(() => {
-      setIsSubmitting(false);
-      onComplete();
-    }, 1500);
+    const { phoneNumber, email, accountName, iban } = values;
+    const { data, error } = await supabase.functions.invoke('process-withdrawal', {
+      body: {
+        amount_vuc: parseInt(values.amount),
+        method: method.id,
+        paymentDetails: { phoneNumber, email, accountName, iban },
+      },
+    });
+    setIsSubmitting(false);
+    const msg = (data as any)?.error || error?.message;
+    if (msg) {
+      let detail = (data as any)?.error;
+      try { detail = detail || (await (error as any)?.context?.json())?.error; } catch { /* ignore */ }
+      toast({ variant: 'destructive', title: 'Retrait refusé', description: detail || msg });
+      return;
+    }
+    toast({ title: 'Demande de retrait envoyée', description: "Elle sera traitée par l'équipe finance." });
+    onComplete();
   };
-  
+
   return (
     <div className="space-y-6">
       <FormHeader userPoints={userPoints} onBack={onBack} />

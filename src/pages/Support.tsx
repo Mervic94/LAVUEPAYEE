@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 import { MessageCircle, Phone, Mail, Clock, Search, Send, HelpCircle, Book, Video } from 'lucide-react';
 import Navbar from '@/components/navbar';
 
@@ -24,8 +25,20 @@ const Support = () => {
     email: ''
   });
 
-  const handleSubmitTicket = (e: React.FormEvent) => {
+  const [sending, setSending] = useState(false);
+  const handleSubmitTicket = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (sending) return;
+    setSending(true);
+    const { error } = await supabase.rpc('submit_support_ticket' as any, {
+      p_subject: [ticketForm.category, ticketForm.priority, ticketForm.subject].filter(Boolean).join(' · '),
+      p_message: ticketForm.description + (ticketForm.email ? `\n\nContact : ${ticketForm.email}` : ''),
+    });
+    setSending(false);
+    if (error) {
+      toast({ variant: 'destructive', title: 'Envoi impossible', description: error.message.includes('authentifi') ? 'Connectez-vous pour contacter le support.' : error.message });
+      return;
+    }
     toast({
       title: "Ticket créé",
       description: "Votre demande de support a été envoyée. Nous vous répondrons sous 24h."
@@ -311,7 +324,7 @@ const Support = () => {
                     />
                   </div>
 
-                  <Button type="submit" className="w-full md:w-auto">
+                  <Button type="submit" className="w-full md:w-auto" disabled={sending}>
                     <Send className="h-4 w-4 mr-2" />
                     Envoyer le ticket
                   </Button>

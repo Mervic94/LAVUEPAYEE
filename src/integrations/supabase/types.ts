@@ -4348,6 +4348,14 @@ export type Database = {
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin_user: { Args: Record<PropertyKey, never>; Returns: boolean }
+      request_product_exchange: {
+        Args: { p_product_id: string }
+        Returns: string
+      }
+      submit_support_ticket: {
+        Args: { p_message: string; p_subject: string }
+        Returns: string
+      }
       update_session_activity: {
         Args: { session_id: string }
         Returns: boolean
