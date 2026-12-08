@@ -136,7 +136,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signUp = async (email: string, password: string, metadata?: any) => {
     setLoading(true);
     try {
-      const { data, error } = await supabase.auth.signUp({
+      const { error } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -154,25 +154,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { error };
       }
 
-      // Créer le profil utilisateur dans la table users si l'inscription a réussi
-      if (data.user) {
-        const { error: profileError } = await supabase
-          .from('users')
-          .insert({
-            id: data.user.id,
-            email: email,
-            username: metadata?.username || email.split('@')[0],
-            first_name: metadata?.first_name || null,
-            last_name: metadata?.last_name || null,
-            phone: metadata?.phone || null,
-            role: metadata?.account_type || 'consumer',
-            referred_by: metadata?.sponsor_id || null,
-          });
-
-        if (profileError && profileError.code !== '23505') { // Ignore duplicate key errors
-          console.error('Error creating user profile:', profileError);
-        }
-      }
+      // Le profil, le rôle et le portefeuille sont créés côté serveur (trigger handle_new_user).
 
       toast({
         title: "Inscription réussie !",

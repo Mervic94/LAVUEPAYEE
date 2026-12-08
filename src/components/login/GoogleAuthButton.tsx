@@ -15,6 +15,7 @@ const GoogleAuthButton: React.FC<GoogleAuthButtonProps> = ({ isLoading }) => {
     <Button 
       variant="outline" 
       className="w-full flex items-center justify-center gap-2"
+      type="button"
       onClick={signInWithGoogle}
       disabled={isLoading || googleLoading}
     >

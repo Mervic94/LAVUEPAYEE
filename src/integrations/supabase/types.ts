@@ -4251,6 +4251,10 @@ export type Database = {
       }
     }
     Functions: {
+      admin_accreditation_for: {
+        Args: { _email: string }
+        Returns: Database["public"]["Enums"]["admin_accreditation"]
+      }
       admin_approve_ad: { Args: { p_ad_id: string }; Returns: undefined }
       admin_process_withdrawal: {
         Args: {
